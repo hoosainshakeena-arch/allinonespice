@@ -1,0 +1,35 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Bot Control</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#3b1578,#0b0714 60%) fixed #0b0714;color:#f4f0ff;font:15px/1.4 'Segoe UI',system-ui,sans-serif}
+main{max-width:430px;margin:auto;padding:20px 18px 100px}
+header{display:flex;justify-content:space-between;align-items:center}h1{font-size:18px;margin:0}
+.pill{font-size:12px;padding:5px 11px;border-radius:99px;background:#ffffff14}.pill::before{content:"";display:inline-block;width:7px;height:7px;border-radius:9px;background:#f0a44b;margin-right:7px}.pill.ok::before{background:#3ecf8e}
+.art{height:260px;margin:18px 0;border-radius:28px;background:#150d27;border:1px solid #4c2a86;display:flex;align-items:center;justify-content:center;gap:18px;overflow:hidden;position:relative}
+.art i{width:22px;border-radius:6px;background:#a855f7;box-shadow:0 0 22px #a855f7;height:70px}.art i:nth-of-type(2){height:150px;background:#22d3ee;box-shadow:0 0 22px #22d3ee}.art i:nth-of-type(3){height:110px}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+small{display:block;color:#ab9fc6}#r{font-size:24px;display:block}
+button{font:600 15px 'Segoe UI',system-ui,sans-serif;color:inherit;border:1px solid #38255c;background:#161026;border-radius:14px;cursor:pointer}
+#go{width:100%;padding:17px;margin-top:14px;background:#8b3cf7;border:0;box-shadow:0 0 24px #8b3cf788}#go.stop{background:#7f2137;box-shadow:none}
+.s{display:block;width:100%;text-align:left;padding:14px 16px;margin-top:10px}.s small{font-weight:400}.s.on{border-color:#a855f7;background:#281648}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:8px;padding:12px;background:#0f0a1cee}nav button{flex:1;max-width:130px;padding:10px;border:0;background:none;color:#ab9fc6}nav button.on{background:#281648;color:#fff}
+section{display:none}section.on{display:block}
+</style>
+<main><header><h1>Bot Control</h1><span class=pill id=c>Connecting</span></header>
+<section id=home class=on><div class=art><i></i><i></i><i></i><img src=/bot.png alt="" onerror="this.remove()"></div>
+<small>Running now</small><b id=r>Off</b><button id=go>Start</button></section>
+<section id=list><h2>Strategies</h2></section>
+<section id=help><h2>Help</h2><p>Keep the computer running MetaTrader 5 switched on and online.</p><p>Switching or stopping closes all open EA trades, including losing ones.</p><p>Demo accounts only.</p></section></main>
+<nav><button data-t=home class=on>Home</button><button data-t=list>Strategies</button><button data-t=help>Help</button></nav>
+<script>
+const names={"off": "Off", "mine": "My Strategy", "crt": "CRT Model 1", "scalper": "Scalper", "grid": "Grid"},info={mine:'Line entries with breakout filter',crt:'4-hour range sweep',scalper:'Short trend pullbacks',grid:'Stop orders above and below price'};
+let want='off',pick='mine';
+for(const k in info){const x=document.createElement('button');x.className='s';x.id=k;x.innerHTML=names[k]+'<small>'+info[k]+'</small>';x.onclick=()=>send(k);list.append(x)}
+for(const t of document.querySelectorAll('nav button'))t.onclick=()=>{for(const e of document.querySelectorAll('section,nav button'))e.classList.remove('on');t.classList.add('on');document.getElementById(t.dataset.t).classList.add('on')};
+function send(k){if(k!=want&&confirm((k=='off'?'Stop trading':'Switch to '+names[k])+'? Open trades will be closed.'))fetch('/set?s='+k,{method:'POST',headers:{'X-Panel':'1'}}).then(load)}
+go.onclick=()=>send(want=='off'?pick:'off');
+async function load(){try{const d=await (await fetch('/state')).json();want=d.want||d.running;if(want!='off')pick=want;
+for(const k in info)document.getElementById(k).classList.toggle('on',k==pick);
+go.textContent=want=='off'?'Start '+names[pick]:'Stop trading';go.className=want=='off'?'':'stop';
+c.textContent=d.online?'EA connected':'EA not connected';c.className=d.online?'pill ok':'pill';r.textContent=d.online?names[d.running]:'Unknown'}catch(e){c.textContent='Panel stopped';c.className='pill'}}
+load();setInterval(load,2000)
+</script>
